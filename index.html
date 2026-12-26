@@ -5,8 +5,9 @@
 <meta name="claude:search" content="海辺やスキー場を選ぶか、日本地図をタップして、その地点の天気、気温、降水、風、波、潮の満ち引き、雪を1時間ごとに2週間先まで見る予報アプリの試作版。時刻を動かすとすべてのグラフが連動する。地図は陸の高さと海の深さで色分けされ、地名を検索して移動し、気になる場所を登録できる。スキー場は、ふもとと山頂付近の積雪、新雪、気温、風を切り替えて見られる。気になる場所どうしを比べられる。行った海や山を日付、メモ、写真で記録し、一覧で振り返れる。青い見出しと白い面のシンプルな画面。Surf, tide, snow and weather hourly forecast.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
 <meta name="description" content="海や雪山、地図でタップした地点の天気、風、波、潮、雪を1時間ごとに2週間先まで見られます。">
-<meta name="theme-color" content="#005f7a"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="app-version" content="f93b1d85ec"><meta name="theme-color" content="#005f7a"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="leaflet.css">
+<script>try{const t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch{}</script>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#08181f);--ink:light-dark(#0c2530,#e6f1f4);--sub:light-dark(#4d6570,#9bb3bd);--line:light-dark(#d9e3e7,#21363f);--sea:light-dark(#00718f,#3fb4d1);--fill:light-dark(#cfe8ee,#123c4a);--head:light-dark(#005f7a,#00475c);--hot:light-dark(#e0361b,#ff7a5e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -73,7 +74,7 @@ nav{display:flex;gap:4px}nav button{color:#fff!important;background:none!importa
 #rec{flex-direction:column;gap:12px}#rec label{display:grid;gap:4px;font-size:14px}#rec input:not([type=radio]),#rec textarea{width:100%;min-height:46px;font:inherit;font-size:16px;color:inherit;border:1px solid var(--sub);border-radius:8px;padding:9px 12px;background:var(--bg)}
 fieldset{border:0;padding:0;margin:0;display:flex;gap:18px}fieldset label{display:flex!important;align-items:center;min-height:44px;font-size:16px!important}fieldset input{width:20px;height:20px;accent-color:var(--sea)}
 .acts{display:flex;gap:8px}.acts #del{background:none;color:var(--hot);border:1px solid var(--line)}.acts button:first-child{flex:1}
-#undo{position:fixed;inset:auto 16px 16px;max-width:480px;margin:auto;z-index:5;display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:var(--bg);border-radius:8px;padding:4px 6px 4px 16px}#undo button{font-weight:700;text-decoration:underline}
+#undo,#newv{position:fixed;inset:auto 16px 16px;max-width:480px;margin:auto;z-index:5;display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:var(--bg);border-radius:8px;padding:4px 6px 4px 16px}#undo button,#newv button{font-weight:700;text-decoration:underline}
 #map{height:clamp(320px,64vh,680px);background:var(--fill);z-index:0;font:inherit}
 .leaflet-container a{color:#005f7a}.leaflet-bar a{width:44px!important;height:44px!important;line-height:44px!important}
 .lb{white-space:nowrap;width:0!important;height:0!important;color:#0c2530;line-height:1;pointer-events:none;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff}.lb span{position:absolute;transform:translate(-50%,-50%)}
@@ -98,10 +99,17 @@ nav button{white-space:nowrap}
 .bk{white-space:nowrap;width:auto!important;height:auto!important;font-weight:700;font-size:13px;line-height:18px;color:#a8230c;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff}
 #bkf{flex-direction:column;gap:12px}#bkf label{display:grid;gap:4px;font-size:14px}#bkf input{width:100%;font-size:16px}#bdel{background:none!important;color:var(--hot)!important;border:1px solid var(--line)}
 #later{color:var(--sub);font-size:14px;margin:14px 0 0}
+#dark{margin-left:auto;width:44px;padding:0!important;flex:none}#dark svg{width:24px;height:24px;display:block;margin:auto}
+#mine{display:flex;gap:8px;overflow-x:auto;padding-block:12px 2px}#mine button{flex:0 0 138px;color:#fff;background:#ffffff1f;text-align:left;padding:8px 10px;line-height:1.35;font-size:14px}#mine button[aria-current=true]{box-shadow:inset 0 0 0 2px #fff}#mine b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mine span{display:flex;align-items:center;gap:6px;font-size:20px}#mine svg{width:24px;height:24px;flex:none}
+#kinds{display:flex;gap:8px;padding-bottom:10px}#kinds button{border:1px solid var(--line);flex:1 1 auto;padding:0 8px}#kinds button[aria-pressed=true]{background:var(--sea);color:var(--bg);font-weight:700}
+#loc{position:absolute;z-index:500;right:10px;bottom:28px;width:48px;height:48px;padding:0;border-radius:50%;background:#fff;color:#005f7a;box-shadow:0 1px 5px #0006}#loc svg{width:26px;height:26px;display:block;margin:auto}
+#bak{padding-block:18px 32px;border-top:1px solid var(--line)}#bak p{margin:6px 0;font-size:14px;color:var(--sub)}#bak .two{margin-top:10px}#bak button{border:1px solid var(--line)}#bak #bmsg{color:var(--ink);font-size:16px}
+.dk #map .leaflet-tile-pane,.dk #map .leaflet-relief-pane{filter:brightness(.55) saturate(.85)}
+.dk .lb,.dk .bk{color:#eef6f8;text-shadow:0 0 2px #04131a,0 0 2px #04131a,0 0 3px #04131a,0 0 4px #04131a}.dk .lb3{color:#c3d3da}.dk .lbp{color:#8fe0f5}.dk .lbs{color:#e0b8ff}.dk .lbb{color:#93e6b8}.dk .bk{color:#ffb3a3}.dk #pn,.dk #loc,.dk .leaflet-bar a{background:#0f2832;color:#e6f1f4;border-color:#21363f}.dk .leaflet-control-attribution{background:#0f2832cc;color:#c3d3da}.dk .leaflet-control-attribution a{color:#8fe0f5}
 </style></head><body>
 <header><div class="in">
-<nav aria-label="画面"><button id="vF" aria-current="page">予報</button><button id="vM">地図</button><button id="vC">比較</button><button id="vL">記録</button></nav></div>
-<div class="in" id="hf"><div class="top"><h1 id="place">読み込み中</h1><button id="pick">場所を変える</button></div><div id="where"></div>
+<nav aria-label="画面"><button id="vF" aria-current="page">予報</button><button id="vM">地図</button><button id="vC">比較</button><button id="vL">記録</button><button id="dark"></button></nav></div>
+<div class="in" id="hf"><div id="mine" role="group" aria-label="気になる場所の今の天気" hidden></div><div class="top"><h1 id="place">読み込み中</h1><button id="pick">場所を変える</button></div><div id="where"></div>
 <div class="now" id="now"></div><p id="sun"></p><div id="days" role="group" aria-label="日付"></div>
 </div></header>
 <div id="fc"><div class="bar"><div class="in"><output id="clock" for="hour">--:--</output><button id="prev" aria-label="1時間前">‹</button><input id="hour" type="range" min="0" max="23" value="0" aria-label="時刻"><button id="next" aria-label="1時間後">›</button></div></div>
@@ -111,9 +119,11 @@ nav button{white-space:nowrap}
 <footer><div id="src"></div>
 <div>降水と降雪は、その時刻までの1時間の量です。矢印は風や波が進む向きです。スキー場の積雪は、過去約3か月の気温と降水から計算した目安です。実際の積雪とは数十cm以上ずれることがあります。山頂の風は、その高さの上空の風です。タップした場所の標高と水深は約250m間隔、拡大した地形図は約30m間隔のデータです。どちらも目安で、海は元のデータが約2km間隔です。「注意」と「危険」は、風、波、雨、雪の強さを気象庁の用語の区切りで分けた、このアプリの目安です。注意報や警報ではありません。潮位は平均海面からの高さで、満潮と干潮の時刻は計算モデルによる目安です。約10日より先の潮は、過去60日の潮の動きから計算しています。航海や安全の判断には使わず、気象庁などの公式情報を確認してください。</div>
 <div>データ: <a href="https://open-meteo.com/">Open-Meteo.com</a>(CC BY 4.0)</div></footer></main></div>
-<main id="mp" hidden><form id="mf" class="in" role="search"><input id="mq" type="search" placeholder="地名を検索(例: 江の島、白馬村)" aria-label="地図の地名を検索" autocomplete="off"><button>検索</button><ul id="hits" hidden></ul></form><div id="mw"><div id="map" aria-label="地図。タップした地点の予報を表示します。"></div><div id="pn" hidden></div></div><div id="key" class="in"><label><input type="checkbox" id="rel" checked>高さと深さの色分け(m)</label><div id="keys"></div></div><div id="card" class="in"><div aria-live="polite"><b id="mname">知りたい場所をタップしてください</b><p id="msum">海でも山でも、その地点の予報を表示します。</p></div><button id="toF" hidden>時間ごとに見る</button><button class="star" hidden>☆ 気になる場所</button></div><p class="in" id="cred">境界は<a href="https://nlftp.mlit.go.jp/ksj/">国土数値情報</a>(国土交通省)を加工、スキー場と海岸の名前は<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>(ODbL)と<a href="https://overturemaps.org/">Overture Maps Foundation</a>、地名は<a href="https://github.com/geolonia/japanese-addresses">Geolonia</a>(CC BY 4.0)、高さと深さはSRTMとGMTED2010(USGS)、ETOPO1(NOAA)。高さと深さは目安で、海の元データは約2km間隔です。</p></main>
+<main id="mp" hidden><form id="mf" class="in" role="search"><input id="mq" type="search" placeholder="地名を検索(例: 江の島、白馬村)" aria-label="地図の地名を検索" autocomplete="off"><button>検索</button><ul id="hits" hidden></ul></form><div id="kinds" class="in" role="group" aria-label="地図に出す場所"><button data-k="" aria-pressed="true">すべて</button><button data-k="sea" aria-pressed="false">海だけ</button><button data-k="snow" aria-pressed="false">スキー場だけ</button></div><div id="mw"><div id="map" aria-label="地図。タップした地点の予報を表示します。"></div><div id="pn" hidden></div><button id="loc" aria-label="現在地へ移動" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div><div id="key" class="in"><label><input type="checkbox" id="rel" checked>高さと深さの色分け(m)</label><div id="keys"></div></div><p id="lerr" class="in" role="alert" style="margin-block:10px 0" hidden></p><div id="card" class="in"><div aria-live="polite"><b id="mname">知りたい場所をタップしてください</b><p id="msum">海でも山でも、その地点の予報を表示します。</p></div><button id="toF" hidden>時間ごとに見る</button><button class="star" hidden>☆ 気になる場所</button></div><p class="in" id="cred">境界は<a href="https://nlftp.mlit.go.jp/ksj/">国土数値情報</a>(国土交通省)を加工、スキー場と海岸の名前は<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>(ODbL)と<a href="https://overturemaps.org/">Overture Maps Foundation</a>、地名は<a href="https://github.com/geolonia/japanese-addresses">Geolonia</a>(CC BY 4.0)、高さと深さはSRTMとGMTED2010(USGS)、ETOPO1(NOAA)。高さと深さは目安で、海の元データは約2km間隔です。</p></main>
 <main class="in" id="cp" hidden><div id="cdays" role="group" aria-label="比べる日"></div><p id="cmsg" role="status"></p><ul id="cmp"></ul></main>
-<main class="in" id="log" hidden><div class="sum" id="sum"></div><button id="add" style="border:1px solid var(--line);width:100%">記録を追加する</button><p id="lmsg" role="status"></p><ul id="items"></ul><p id="keep" style="color:var(--sub);font-size:14px"></p></main>
+<main class="in" id="log" hidden><div class="sum" id="sum"></div><button id="add" style="border:1px solid var(--line);width:100%">記録を追加する</button><p id="lmsg" role="status"></p><ul id="items"></ul><p id="keep" style="color:var(--sub);font-size:14px"></p>
+<section id="bak" hidden><h2>記録のバックアップ</h2><p>記録、写真、気になる場所を1つのファイルに保存します。Googleドライブなどにも置いておくと、スマホを替えたときも戻せます。</p><p id="blast"></p><div class="two"><button id="bx">ファイルに保存</button><button id="bi">ファイルから戻す</button></div><input type="file" id="bf" hidden><p id="bmsg" role="status"></p></section></main>
+<div id="newv" role="status" hidden><span>新しい版があります。</span><button id="nvb">更新する</button></div>
 <div id="undo" role="status" hidden><span>記録を削除しました。</span><button id="unb">元に戻す</button></div>
 <dialog id="bdlg" aria-labelledby="bt"><div class="top"><h2 id="bt">気になる場所</h2><button id="bclose">閉じる</button></div>
 <form id="bkf"><label>名前<input id="bname" required maxlength="60"></label><label>メモ<input id="bmemo" maxlength="300" placeholder="例: 駐車場が近い"></label><p id="berr" role="alert" style="margin:0;color:var(--hot)"></p><div class="acts"><button id="bsave">登録する</button><button type="button" id="bdel">登録を外す</button></div></form></dialog>
@@ -141,7 +151,7 @@ const P=[['kugenuma','湘南 鵠沼',35.31,139.47],['ichinomiya','千葉 一宮'
 const FV='temperature_2m,weather_code,is_day,precipitation,precipitation_probability,snowfall,snow_depth,wind_speed_10m,wind_direction_10m,wind_gusts_10m';
 const MV='wave_height,wave_direction,wave_period,sea_level_height_msl';
 let S={place:P[0],day:0,hour:12,d:null},seq=0;
-const get=async u=>{const r=await fetch(u);if(!r.ok)throw Error(r.status);return r.json()};
+const get=async u=>{const r=await fetch(u,u.startsWith('http')?{signal:AbortSignal.timeout(25e3)}:{});if(!r.ok)throw Error(r.status);return r.json()};
 const km=(a,b,c,d)=>{const r=Math.PI/180;return 111.2*Math.hypot(a-c,(b-d)*Math.cos(a*r))};
 const N=14*24;
 // 潮位モデルは約10日先までなので、過去60日から分潮を最小二乗で求めて残りを延ばす
@@ -185,9 +195,12 @@ async function saved(p){
   const t0=Date.parse(r.t0+'Z'),h={...r.h,time:Array.from({length:r.h.temperature_2m.length},(_,i)=>new Date(t0+i*36e5).toISOString().slice(0,16))},none=h.time.map(()=>null);
   h.is_day=h.time.map(t=>+(t.slice(11,13)>=7&&t.slice(11,13)<=16));h.precipitation_probability=none;if(p.snow)for(const k of MV.split(','))delete h[k];
   return{h,sea:!!h.wave_height&&!p.snow,seaErr:false,off:r.off,elev:null,tideEnd:r.tideEnd??N,stamp:new Date(r.fetched),live:false,d}}
-// 保存した予報はClaude上の試作版だけで使う
-async function take(p){let d;try{d=await online(p)}catch(e){if(!window.claude)throw e;d=await saved(p)}
-  d.n=d.h.time.length;for(const k of MV.split(','))d.h[k]??=d.h.time.map(()=>null);return d}
+// 取得した予報は端末に残し、通信できないときに使う(公開版のみ)。Claude上の試作版は保存済みの予報を使う
+const FK=p=>[p.lat,p.lon,p.top||0].join(),fdb=f=>idb(f,'yukinami-forecast','f');
+const past=async p=>{if(window.claude)return null;try{const d=await fdb(s=>s.get(FK(p)));return d&&nowIx(d)>=0?Object.assign(d,{old:true}):null}catch{return null}};
+async function take(p){let d;try{d=await online(p)}catch(e){if(window.claude)d=await saved(p);else{d=await past(p);if(!d)throw e;return d}}
+  d.n=d.h.time.length;for(const k of MV.split(','))d.h[k]??=d.h.time.map(()=>null);
+  if(d.live&&!d.seaErr&&!window.claude)fdb(s=>s.put(d,FK(p))).catch(()=>{});return d}
 const nowIx=d=>d.h.time.indexOf(new Date(Date.now()+d.off*1e3).toISOString().slice(0,13)+':00');
 // 日の出と日の入り(その土地の時刻、時間単位)
 function sun(la,lo,day,off){
@@ -208,31 +221,53 @@ const dayName=(d,i)=>{const [y,m,x]=d.h.time[i*24].slice(0,10).split('-').map(Nu
 async function load(p){
   const me=++seq;S.place=p;S.d=null;$('place').textContent=p.name;$('place').style.fontSize=p.name.length>8?'23px':'';$('where').textContent='';$('later').hidden=true;say('予報を読み込んでいます。');
   $('mname').textContent=p.name;$('msum').textContent='予報を読み込んでいます。';$('toF').hidden=true;$('acts').hidden=$('alt').hidden=true;$('alert').innerHTML='';$('sun').textContent='';document.querySelector('#card .star').hidden=true;drawStars();
-  let d=null,net=true;
+  let d=null,net=true;const old=await past(p);if(me!==seq)return;
+  if(old)show(p,old,me);const slow=old&&setTimeout(()=>{if(me===seq&&S.d===old)say('最新の予報を確認しています。')},3e3);
   try{d=await take(p)}catch{net=!(window.claude&&(p.pt||p.id=='geo'||p.id=='here'))}
-  if(me!==seq)return;
+  clearTimeout(slow);if(me!==seq)return;if(d&&!d.old)fc.set(FK(p),{t:Date.now(),v:Promise.resolve(d)});
+  if(old){if(S.d===old)d&&!d.old?swap(d):stale(old);return}
   if(d){$('live').hidden=!d.live;$('offline').hidden=d.live;if(d.live)tiles()}
   if(!d){$('rows').innerHTML=$('now').innerHTML=$('days').innerHTML=$('tbl').innerHTML='';
     const t=net?'予報を取得できませんでした。通信を確認してください。':'この地点の予報はありません。日本の陸地か、沿岸から約30km以内を選んでください。';say(t,net);$('msum').textContent=t;return}
-  const h=d.h;
+  show(p,d,me)}
+const stampT=d=>d.stamp.toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+const stale=d=>say(`通信できないため、${stampT(d)}に取得した予報を表示しています。`,true);
+// 見ていた日時と高さを残したまま、新しい予報に差し替える
+function swap(n){const d=S.d,t=d.h.time[S.day*24+S.hour],i=n.h.time.indexOf(t),j=i<0?Math.max(0,nowIx(n)):i,hi=d.high&&d.h==d.high;
+  const [day,hour]=[Math.floor(j/24),j%24];show(S.place,n,seq,true);if(hi)n.h=n.high;S.day=day;S.hour=hour;render()}
+function show(p,d,me,again){
   S.d=d;$('acts').hidden=false;document.querySelector('#card .star').hidden=false;
   const i=nowIx(d);
   S.day=i<0?0:Math.floor(i/24);S.hour=i<0?12:i%24;
   $('where').textContent=[p.pt?`北緯${p.lat.toFixed(2)} 東経${p.lon.toFixed(2)}`:'',d.elev==null?'':p.top?`ふもと${p.base}m、山頂付近${p.top}m`:`標高 約${Math.round(d.elev)}m`,d.d>=1?`約${Math.round(d.d)}km離れた地点の予報`:''].filter(Boolean).join('、');
-  $('src').textContent=`${d.stamp.toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} ${d.live?'に取得した予報':'に保存した予報(自動更新なし)'}`;
+  $('src').textContent=`${stampT(d)} ${d.live?'に取得した予報':'に保存した予報(自動更新なし)'}`;
   $('msg').hidden=true;
   $('msum').textContent=`${S.hour}時 ${W(at('weather_code'))[0]} ${num(at('temperature_2m'),1)}℃、${dir(at('wind_direction_10m'))}の風${num(at('wind_speed_10m'),1)}m/s${at('wave_height')!=null?`、波${num(at('wave_height'),1)}m`:''}${d.high?`、積雪は、ふもと${num(at('snow_depth')*100)}cm、山頂付近${num(d.high.snow_depth[S.day*24+S.hour]*100)}cm`:at('snow_depth')>0?`、積雪${num(at('snow_depth')*100)}cm`:''}`;$('toF').hidden=false;
   try{localStorage.setItem('place',JSON.stringify(p))}catch{}
-  $('days').scrollLeft=0;render();
+  if(!again){$('days').scrollLeft=0;render()}
   if(!P.some(x=>x.id==p.id))hinfo(p).then(t=>{if(me===seq&&t){$('msum').textContent=t+'、'+$('msum').textContent;if(d.elev==null||t[0]=='水')$('where').textContent=[t,$('where').textContent.replace(/、?標高 約-?\d+m/,'')].filter(Boolean).join('、')}}).catch(()=>{});
 }
 // 開いたままのアプリに戻ったとき、30分以上たっていれば予報を取り直す。見ていた日時はそのまま残す
-document.addEventListener('visibilitychange',async()=>{
-  const d=S.d,p=S.place,me=seq;if(document.hidden||!d?.live||Date.now()-d.stamp<18e5)return;
+async function refresh(force){
+  const d=S.d,p=S.place,me=seq;if(document.hidden||!d?.live||!force&&Date.now()-d.stamp<18e5)return;
   let n;try{n=await take(p)}catch{return}
-  if(me!==seq||S.d!==d)return;
-  const t=d.h.time[S.day*24+S.hour],i=n.h.time.indexOf(t),j=i<0?Math.max(0,nowIx(n)):i;if(d.high&&d.h==d.high)n.h=n.high;
-  S.d=n;S.day=Math.floor(j/24);S.hour=j%24;$('src').textContent=`${n.stamp.toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} に取得した予報`;render()});
+  if(me!==seq||S.d!==d)return;if(n.old)return stale(d);fc.set(FK(p),{t:Date.now(),v:Promise.resolve(n)});swap(n)}
+document.addEventListener('visibilitychange',()=>{refresh();if(!document.hidden)mine(true)});
+addEventListener('online',()=>{refresh(S.d?.old);mine(true)});
+// 気になる場所の今の天気を、予報の一番上に並べる
+let msig='',mt=0,mseq=0;
+async function mine(again){
+  const box=$('mine'),sig=JSON.stringify(marks.map(b=>[b.id,b.name,b.lat,b.lon,b.pid])),cur=()=>{const c=saved1();for(const b of box.children)b.setAttribute('aria-current',b.dataset.id==c?.id)};
+  if(sig==msig&&!(again&&Date.now()-mt>18e5))return cur();
+  if(sig!=msig){box.hidden=!marks.length;box.innerHTML=marks.map(b=>`<button data-id="${esc(b.id)}"><b>${esc(b.name)}</b><span>…</span><small>読み込み中</small></button>`).join('')}
+  msig=sig;mt=Date.now();cur();const me=++mseq;
+  await Promise.all([...marks].map(async(b,i)=>{let d=null;try{d=await cached(place(b))}catch{}
+    if(me!=mseq)return;const e=box.children[i],j=d?nowIx(d):-1;if(!e)return;
+    if(j<0){e.lastChild.textContent='予報を取得できません';e.children[1].textContent='–';mt=0;return}
+    if(d.old)mt=0;const h=d.low||d.h,w=h.wave_height[j],n=(d.high||h).snow_depth[j];
+    e.children[1].innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${icon(h.weather_code[j],h.is_day[j])}</svg>${num(h.temperature_2m[j],1)}℃`;
+    e.lastChild.textContent=w!=null?`波 ${num(w,1)}m、風 ${num(h.wind_speed_10m[j])}m/s`:d.high?`山頂の積雪 ${num(n*100)}cm`:n>0?`積雪 ${num(n*100)}cm`:`風 ${num(h.wind_speed_10m[j],1)}m/s`}))}
+$('mine').onclick=e=>{const b=e.target.closest('button');if(b)load(place(marks.find(x=>x.id==b.dataset.id)))};
 function say(t,retry){$('msg').hidden=false;$('msg').textContent=t;if(retry){const b=document.createElement('button');b.textContent='再読み込み';b.onclick=()=>load(S.place);$('msg').append(b)}}
 const dir=v=>v==null?'–':['北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西'][Math.round(v/22.5)%16];
 const num=(v,d=0)=>v==null?'–':(+v.toFixed(d)||0).toFixed(d);
@@ -330,7 +365,7 @@ $('found').onclick=e=>{const b=e.target.closest('button');if(b){const x=hits[b.d
 $('here').onclick=()=>{$('found').textContent='現在地を確認しています。';const no=()=>$('found').textContent='現在地を取得できませんでした。地名で検索してください。';
   navigator.geolocation?navigator.geolocation.getCurrentPosition(g=>{$('found').textContent='';go({id:'here',name:'現在地',lat:+g.coords.latitude.toFixed(2),lon:+g.coords.longitude.toFixed(2)})},no,{timeout:1e4}):no()};
 // 地図。背景の地理院タイルは通信できるときだけ重ね、県の形は常に描く
-const MAIN=new Set(P.filter(p=>!p.snow).map(p=>p.id).concat('niseko furano appi zao yuzawa naeba nozawa shiga hakuba'.split(' ')));let dots=null;const shown=()=>map.getZoom()>=8?P:P.filter(p=>MAIN.has(p.id));
+const MAIN=new Set(P.filter(p=>!p.snow).map(p=>p.id).concat('kawaba niseko furano appi zao yuzawa naeba nozawa shiga hakuba'.split(' ')));let dots=null;let kind='';const shown=()=>P.filter(p=>(map.getZoom()>=7||MAIN.has(p.id))&&(!kind||!!p.snow==(kind=='snow')));
 let map=null,pin=null,jp=null,tile=null,useTiles=false;
 const inside=(x,y,r)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>y)!=(r[j][1]>y)&&x<(r[j][0]-r[i][0])*(y-r[i][1])/(r[j][1]-r[i][1])+r[i][0])c=!c;return c};
 const pref=(la,lo)=>jp?.features.find(f=>(f.geometry.type=='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates).some(p=>inside(lo,la,p[0])))?.properties.n;
@@ -437,6 +472,7 @@ function drawStars(){
   const L=[...marks].sort((a,b)=>a.name.localeCompare(b.name,'ja'));
   $('bks').hidden=!L.length;$('bkl').innerHTML=L.map(b=>`<button data-id="${esc(b.id)}">★ ${esc(b.name)}${b.memo?`<br><small>${esc(b.memo)}</small>`:''}</button>`).join('');
   if(!$('cp').hidden)compare();
+  mine();
   if(!stars)return;stars.clearLayers();
   for(const b of marks){const e=document.createElement('span');e.textContent='★ '+b.name;L_.marker([b.lat,b.lon],{keyboard:false,icon:L_.divIcon({className:'bk',html:e,iconSize:null,iconAnchor:[7,9]})}).on('click',()=>{load(place(b));mark()}).addTo(stars)}
   label()}
@@ -457,26 +493,29 @@ const towns=(a,o)=>{const k=`${Math.floor(a/2)*2}_${Math.floor(o/2)*2}`;if(!tc.h
 async function label(){
   if(!map||!jp||!names)return;
   const me=++lseq,z=map.getZoom(),gsi=tile&&z>=13,b=map.getBounds(),size=map.getSize(),L=[];
-  const known=()=>{if(z>=7||gsi)for(const p of shown())L.push([p.name,p.mla,p.mlo,'p',18])};
+  const rk=p=>p.id==S.place.id?0:p.id=='kawaba'?1:MAIN.has(p.id)?2:3,known=()=>{if(z>=7||gsi)for(const p of shown().sort((a,b)=>rk(a)-rk(b)))L.push([p.name,p.mla,p.mlo,'p',18])};
   // 引いた地図では県名だけ、拡大したら市の名前だけを出す。拡大中は右上に今の県名を出す
   $('pn').textContent=z>=9&&!gsi?pref(map.getCenter().lat,map.getCenter().lng)||'':'';$('pn').hidden=!$('pn').textContent;
+  if(z>=7&&!gsi)for(const p of shown().filter(p=>p.id==S.place.id||p.id=='kawaba').sort((a,b)=>rk(a)-rk(b)))L.push([p.name,p.mla,p.mlo,'p',18,1]);
   if(z<9&&!gsi)for(const [n,la,lo] of PREF)L.push([n,la,lo,z<7?'k':'K']);
   known();
   const max=gsi||z<9?-1:3; // 地理院タイルには地名がある
-  const sp=z>=9?await spotsOf():{ski:[],beach:[]},near=[['ski','s'],['beach','b']].flatMap(([k,c])=>sp[k].filter(x=>(z>=11||x[3]>=(z==10?.5:1.5))&&b.contains([x[1],x[2]])).map(x=>[...x,c])).sort((a,b)=>b[3]-a[3]);
+  const sp=z>=9?await spotsOf():{ski:[],beach:[]},near=[['ski','s'],['beach','b']].flatMap(([k,c])=>kind==(c=='s'?'sea':'snow')?[]:sp[k].filter(x=>(z>=11||x[3]>=(z==10?.5:1.5))&&b.contains([x[1],x[2]])).map(x=>[...x,c])).sort((a,b)=>b[3]-a[3]);
   for(const k of[0,1,2,3]){if(k==(z<10?3:2))for(const x of near)L.push([x[0],x[1],x[2],x[4]]);if(k<=max)for(const c of cities)if(c[3]==k&&!(z>=10&&k==0&&c[0].endsWith('市')&&cities.some(x=>x[4]!=c[0]&&x[4].startsWith(c[0]))))L.push([c[0],c[1],c[2],k])}
   if(z>=11&&!gsi){const cells=new Set();for(let a=Math.floor(b.getSouth()/2)*2;a<=b.getNorth();a+=2)for(let o=Math.floor(b.getWest()/2)*2;o<=b.getEast();o+=2)cells.add([a,o]);
     for(const t of(await Promise.all([...cells].map(c=>towns(...c)))).flat())L.push([t[0],t[1],t[2],3])}
   if(me!=lseq)return;
-  const box=[[0,0,62,112]],out=[];
+  const box=[[0,0,62,112],...($('loc').hidden?[]:[[size.x-62,size.y-80,size.x,size.y-24]])],out=[];
   for(const m of marks){const q=map.latLngToContainerPoint([m.lat,m.lon]);box.push([q.x-8,q.y-10,q.x+16+m.name.length*13,q.y+10])}
   if(z>=9)box.push([size.x-110,0,size.x,54]);
   if(z>=7)for(const p of shown()){const q=map.latLngToContainerPoint([p.mla,p.mlo]);box.push([q.x-9,q.y-9,q.x+9,q.y+9])}
-  for(const [t,la,lo,k,dx] of L){
+  const put1=new Set(),starred=new Set(marks.map(m=>P.find(p=>p.id==m.pid)?.name));
+  for(const [t,la,lo,k,dx,must] of L){if(k=='p'&&(put1.has(t)||starred.has(t)))continue;
     if(!b.contains([la,lo]))continue;
     const q=map.latLngToContainerPoint([la,lo]),w=t.length*(k=='K'?19:k===0?14:k=='k'?12:13)/2+(k=='s'||k=='b'?10:3),v=k=='K'?12:9,hit=o=>o[0]<0||o[2]>size.x||o[1]<0||o[3]>size.y||box.some(c=>c[0]<o[2]&&c[2]>o[0]&&c[1]<o[3]&&c[3]>o[1]);
-    const tr=(dx?[[w+10,0],[-w-10,0],[0,19],[0,-19],[w*.6,19],[-w*.6,19],[w*.6,-19],[-w*.6,-19]]:[[0,0]]).map(([a,c])=>[q.x+a,q.y+c]).find(([a,c])=>!hit([a-w,c-v,a+w,c+v]));if(!tr)continue;const [x,y]=tr,B=[x-w,y-v,x+w,y+v];
-    box.push(B);const e=document.createElement('span'),tap=k=='s'||k=='b';e.textContent=t;const m=L_.marker(dx?map.containerPointToLatLng([x,y]):[la,lo],{interactive:tap,bubblingMouseEvents:false,keyboard:false,icon:L_.divIcon({className:`lb lb${k}`,html:e,iconSize:null})});if(tap)m.on('click',()=>{load({id:'pt',pt:1,name:t,lat:la,lon:lo});mark()});out.push(m);if(out.length>=90)break}
+    const cs=(dx?[[w+10,0],[-w-10,0],[0,19],[0,-19],[w*.6,19],[-w*.6,19],[w*.6,-19],[-w*.6,-19]]:[[0,0]]).map(([a,c])=>[q.x+a,q.y+c]),at4=([a,c])=>[a-w,c-v,a+w,c+v],busyAt=o=>o[0]<0||o[2]>size.x||o[1]<0||o[3]>size.y?1e9:box.reduce((n,c)=>n+Math.max(0,Math.min(c[2],o[2])-Math.max(c[0],o[0]))*Math.max(0,Math.min(c[3],o[3])-Math.max(c[1],o[1])),0);
+    let tr=cs.find(x=>!hit(at4(x)));if(!tr&&must){tr=cs.reduce((a,b)=>busyAt(at4(b))<busyAt(at4(a))?b:a);if(busyAt(at4(tr))>=1e9)tr=null}if(!tr)continue;const [x,y]=tr,B=[x-w,y-v,x+w,y+v];
+    if(k=='p')put1.add(t);box.push(B);const e=document.createElement('span'),tap=k=='s'||k=='b';e.textContent=t;const m=L_.marker(dx?map.containerPointToLatLng([x,y]):[la,lo],{interactive:tap,bubblingMouseEvents:false,keyboard:false,icon:L_.divIcon({className:`lb lb${k}`,html:e,iconSize:null})});if(tap)m.on('click',()=>{load({id:'pt',pt:1,name:t,lat:la,lon:lo});mark()});out.push(m);if(out.length>=90)break}
   names.clearLayers();out.forEach(m=>m.addTo(names))}
 async function nameAt(la,lo){
   const n=pref(la,lo);let b=null;if(!cities.length)return n?n+'の地点':'地図の地点';
@@ -485,7 +524,17 @@ async function nameAt(la,lo){
   let c=null;if(b)c={d:b.d,c:cities[b.t[3]]};else for(const x of cities){const d=km(la,lo,x[1],x[2]);if(!c||d<c.d)c={d,c:x}}
   return c&&c.d<60?c.c[4]+(n?'の地点':'の沖'):n?n+'の地点':'海上の地点'}
 const mark=()=>{if(!map)return;const at=[S.place.mla??S.place.lat,S.place.mlo??S.place.lon];pin?pin.setLatLng(at):pin=L_.circleMarker(at,{radius:10,color:'#fff',weight:3,fillColor:'#e0361b',fillOpacity:1,interactive:false}).addTo(map);pin.bringToFront()};
-const spotsOn=()=>{if(dots)map.getZoom()>=8?dots.addTo(map):dots.remove()};
+const spotsOn=()=>{if(!dots)return;const on=new Set(shown());for(const [p,m] of dots)on.has(p)?m.addTo(map).setRadius(map.getZoom()<8?5:7):m.remove();pin?.bringToFront()};
+const setKind=k=>{kind=k;for(const b of $('kinds').children)b.setAttribute('aria-pressed',b.dataset.k==k)};
+try{const k=localStorage.getItem('kind');if(k=='sea'||k=='snow')setKind(k)}catch{}
+$('kinds').onclick=e=>{const b=e.target.closest('button');if(!b)return;setKind(b.dataset.k);try{localStorage.setItem('kind',kind)}catch{}if(map){spotsOn();pin?.bringToFront();label()}};
+// 現在地。印は正しい位置に置き、予報の取得には約1kmに丸めた位置だけを送る
+$('loc').hidden=!!window.claude||!navigator.geolocation;
+$('loc').onclick=()=>{if(!map)return;const me=++seq;$('loc').disabled=true;$('mname').textContent='現在地を確認しています';$('msum').textContent='';$('toF').hidden=true;
+  navigator.geolocation.getCurrentPosition(async g=>{$('loc').disabled=false;if(me!==seq)return;const la=g.coords.latitude,lo=g.coords.longitude,name=await nameAt(la,lo);if(me!==seq)return;
+    load({id:'here',pt:1,name,lat:+la.toFixed(2),lon:+lo.toFixed(2),mla:la,mlo:lo});map.setView([la,lo],12,{animate:false});mark()},
+  e=>{$('loc').disabled=false;if(me!==seq)return;load(S.place);say2(e.code==1?'位置情報が許可されていません。ブラウザの設定で許可すると使えます。':'現在地を取得できませんでした。空の見える場所でもう一度試してください。')},{timeout:15e3,maximumAge:6e4})};
+let lt;const say2=t=>{$('lerr').textContent=t;$('lerr').hidden=false;clearTimeout(lt);lt=setTimeout(()=>$('lerr').hidden=true,7e3)};
 async function showMap(){
   if(map){map.invalidateSize();mark();return}
   if(!L_){$('mname').textContent='地図を読み込めませんでした';return}
@@ -497,15 +546,18 @@ async function showMap(){
   map.on('click',async e=>{const la=+e.latlng.lat.toFixed(3),lo=+e.latlng.wrap().lng.toFixed(3),me=++seq;S.place={...S.place,lat:la,lon:lo};mark();$('mname').textContent='場所を調べています';$('msum').textContent='';$('toF').hidden=true;const name=await nameAt(la,lo);if(me==seq)load({id:'pt',pt:1,name,lat:la,lon:lo})});
   mark();
   try{[jp,cities]=await Promise.all([get('japan.json'),get('cities.json')]);land=L_.geoJSON(jp,{interactive:false,style:{color:'#00718f',weight:1,fillColor:'#fff',fillOpacity:$('rel').checked?0:.9}}).addTo(map).bringToBack()}catch{}
-  dots=L_.layerGroup();for(const p of P)L_.circleMarker([p.mla,p.mlo],{radius:7,color:'#fff',weight:2,fillColor:'#00718f',fillOpacity:1,bubblingMouseEvents:false}).on('click',()=>{load(p);mark()}).addTo(MAIN.has(p.id)?map:dots);
-  drawRelief();mark();label();borders();drawStars();spotsOn();
+  dots=P.map(p=>[p,L_.circleMarker([p.mla,p.mlo],{radius:7,color:'#fff',weight:2,fillColor:'#00718f',fillOpacity:1,bubblingMouseEvents:false}).on('click',()=>{load(p);mark()})]);
+  drawRelief();spotsOn();mark();label();borders();drawStars();
 }
 // 行った記録。Claude上ではdb、それ以外ではこのブラウザに保存する
 let logs=[],col=null,ready=false,cur=null,gone=null;
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 // 気になる場所の比較
 let cday=0,cseq=0;const fc=new Map();
-const cached=p=>{const k=p.lat+','+p.lon,c=fc.get(k);if(c&&Date.now()-c.t<18e5)return c.v;const v=take(p);fc.set(k,{t:Date.now(),v});v.catch(()=>fc.delete(k));return v};
+let busy=0;const wait=[],lane=async f=>{if(busy>=3)await new Promise(r=>wait.push(r));else busy++;try{return await f()}finally{wait.length?wait.shift()():busy--}};
+const cached=p=>{const k=FK(p),c=fc.get(k);if(c&&Date.now()-c.t<18e5)return c.v;
+  const v=lane(async()=>{const o=await past(p);if(o&&Date.now()-o.stamp<18e5){delete o.old;return o}return take(p)});
+  fc.set(k,{t:Date.now(),v});v.then(d=>{if(d.old)fc.delete(k)},()=>fc.delete(k));return v};
 async function compare(){
   const me=++cseq,b0=new Date();$('cdays').innerHTML=Array.from({length:14},(_,i)=>{const d=new Date(b0.getFullYear(),b0.getMonth(),b0.getDate()+i);return `<button data-i="${i}" aria-pressed="${i==cday}">${d.getMonth()+1}/${d.getDate()}<br>${'日月火水木金土'[d.getDay()]}</button>`}).join('');
   if(!marks.length){$('cmp').innerHTML='';$('cmsg').textContent=bready?'気になる場所を登録すると、同じ日の予報をここで比べられます。地図や予報の「☆ 気になる場所」から登録してください。':'気になる場所を読み込んでいます。';return}
@@ -537,7 +589,7 @@ function list(){
 }
 // 写真。Claude上ではassets、それ以外ではこのブラウザのIndexedDBに置く
 let PH=null;const purl=new Map();
-const idb=f=>new Promise((ok,no)=>{const q=indexedDB.open('nami-yuki',1);q.onupgradeneeded=()=>q.result.createObjectStore('photos');q.onerror=()=>no(q.error);q.onsuccess=()=>{const t=q.result.transaction('photos','readwrite'),x=f(t.objectStore('photos'));t.oncomplete=()=>{q.result.close();ok(x.result)};t.onerror=t.onabort=()=>{q.result.close();no(t.error)}}});
+const idb=(f,name='nami-yuki',st='photos')=>new Promise((ok,no)=>{const q=indexedDB.open(name,1);q.onupgradeneeded=()=>q.result.createObjectStore(st);q.onerror=()=>no(q.error);q.onsuccess=()=>{const t=q.result.transaction(st,'readwrite'),x=f(t.objectStore(st));t.oncomplete=()=>{q.result.close();ok(x.result)};t.onerror=t.onabort=()=>{q.result.close();no(t.error)}}});
 const localPH={add:async b=>{const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);await idb(s=>s.put(b,id));return id},url:async id=>{const b=await idb(s=>s.get(id));return b?URL.createObjectURL(b):''},del:id=>idb(s=>s.delete(id))};
 const pic=async(img,id)=>{if(!PH)return;try{if(!purl.has(id))purl.set(id,await PH.url(id));img.src=purl.get(id)}catch{}};
 const wipe=a=>{for(const id of a||[])PH?.del(id).catch(()=>{})};
@@ -547,7 +599,7 @@ function drawPics(){$('rph').innerHTML=pics.map((_,i)=>`<span><img alt="写真${
 $('rph').onclick=e=>{const b=e.target.closest('button');if(b){pics.splice(+b.dataset.i,1);drawPics()}};
 $('rfile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';$('rerr').textContent='';for(const f of fs){if(pics.length>=6){$('rerr').textContent='写真は6枚までです。';break}try{const blob=await shrink(f);pics.push({blob,url:URL.createObjectURL(blob)})}catch{$('rerr').textContent='読み込めない写真がありました。'}}drawPics()};
 $('pvc').onclick=()=>$('pv').close();
-async function put(r){const {id,...v}=r;if(col)await col.doc(id).set(v);else{const n=[...logs.filter(x=>x.id!=id),r];localStorage.setItem('logs',JSON.stringify(n));logs=n;list()}}
+async function put(r){const {id,...v}=r;if(col)await col.doc(id).set(v);else{const n=[...logs.filter(x=>x.id!=id),r];localStorage.setItem('logs',JSON.stringify(n));logs=n;list();navigator.storage?.persist?.().catch(()=>{})}}
 async function drop(r){if(col)await col.doc(r.id).delete();else{const n=logs.filter(x=>x.id!=r.id);localStorage.setItem('logs',JSON.stringify(n));logs=n;list()}}
 const cond=()=>{ // 開いている予報と日付・場所が同じなら、その予報も残す
   if(cur?.cond&&cur.date==$('rdate').value&&cur.place==$('rplace').value)return cur.cond;
@@ -567,6 +619,32 @@ $('rec').onsubmit=async e=>{e.preventDefault();$('save').disabled=true;
     const ids=PH?pics.map(x=>x.id):old;if(ids.length)r.photos=ids;await put(r);wipe(old.filter(id=>!ids.includes(id)));$('rdlg').close();view('log')}catch{$('rerr').textContent='保存できませんでした。もう一度試してください。'}$('save').disabled=false};
 let ut;$('del').onclick=async()=>{const r=cur;try{await drop(r);if(!$('undo').hidden)wipe(gone?.photos);gone=r;$('rdlg').close();$('undo').hidden=false;clearTimeout(ut);ut=setTimeout(()=>{$('undo').hidden=true;wipe(r.photos)},8e3)}catch{$('rerr').textContent='削除できませんでした。もう一度試してください。'}};
 $('unb').onclick=async()=>{clearTimeout(ut);try{await put(gone);$('undo').hidden=true}catch{$('undo').firstChild.textContent='元に戻せませんでした。'}};
+// バックアップ。写真も含めて1つのJSONファイルにする
+const lastB=()=>{let t='';try{t=localStorage.getItem('backup')||''}catch{}$('blast').textContent=t?`前回の保存: ${new Date(+t).toLocaleString('ja-JP',{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}`:'まだ保存していません。'};
+const b64=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=()=>no(f.error);f.readAsDataURL(b)});
+$('bx').onclick=async()=>{
+  if(!logs.length&&!marks.length){$('bmsg').textContent='保存する記録や気になる場所がまだありません。';return}
+  $('bx').disabled=true;$('bmsg').textContent='ファイルを作っています。';
+  try{const part=[`{"app":"yukinami","v":1,"logs":${JSON.stringify(logs)},"marks":${JSON.stringify(marks)},"photos":{`];let n=0,miss=0;
+    for(const id of new Set(logs.flatMap(r=>r.photos||[]))){const b=await idb(s=>s.get(id));if(!b){miss++;continue}part.push(new Blob([(n++?',':'')+JSON.stringify(id)+':'+JSON.stringify(await b64(b))]))}
+    part.push('}}');const u=URL.createObjectURL(new Blob(part,{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=`yukinami-${today()}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);
+    try{localStorage.setItem('backup',Date.now())}catch{}lastB();$('bmsg').textContent=`記録${logs.length}件、写真${n}枚、気になる場所${marks.length}件をファイルにしました。ダウンロードのフォルダを確認してください。${miss?`写真${miss}枚は端末に見つからず、入っていません。`:''}`}
+  catch{$('bmsg').textContent='ファイルを作れませんでした。もう一度試してください。'}
+  $('bx').disabled=false};
+$('bi').onclick=()=>$('bf').click();
+$('bf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('bi').disabled=true;$('bmsg').textContent='ファイルを読み込んでいます。';const fresh=[];let done=false;
+  try{let j;try{j=JSON.parse(await f.text())}catch{}
+    if(j?.app!='yukinami'||!Array.isArray(j.logs)||!Array.isArray(j.marks)){$('bmsg').textContent='Yukinamiのバックアップではないようです。保存したファイルを選んでください。';$('bi').disabled=false;return}
+    // 今ある記録はそのまま残し、足りないものだけを加える
+    const T=(v,n)=>String(v??'').slice(0,n),okId=v=>typeof v=='string'&&/^[\w-]{1,60}$/.test(v),src=j.photos||{},
+      nl=j.logs.filter(r=>r&&okId(r.id)&&/^\d{4}-\d\d-\d\d$/.test(r.date)&&!logs.some(x=>x.id==r.id)).map(r=>({id:r.id,date:r.date,place:T(r.place,60),kind:r.kind=='snow'?'snow':'sea',memo:T(r.memo,1000),cond:T(r.cond,300),photos:(Array.isArray(r.photos)?r.photos:[]).filter(okId).slice(0,6)})),
+      nm=j.marks.filter(b=>b&&okId(b.id)&&Number.isFinite(b.lat)&&Number.isFinite(b.lon)&&!marks.some(x=>x.id==b.id)).map(b=>({id:b.id,kind:'bk',name:T(b.name,60),memo:T(b.memo,300),lat:b.lat,lon:b.lon,...(okId(b.pid)?{pid:b.pid}:{})}));
+    let n=0;for(const id of new Set([...nl,...logs].flatMap(r=>r.photos||[]))){const d=Object.hasOwn(src,id)&&src[id];if(typeof d!='string'||!/^data:image\/(jpeg|png|webp);base64,/.test(d)||await idb(s=>s.get(id)))continue;const b=await(await fetch(d)).blob();await idb(s=>s.put(b,id));fresh.push(id);purl.delete(id);n++}
+    const L=[...logs,...nl],M=[...marks,...nm],before=localStorage.getItem('logs');localStorage.setItem('logs',JSON.stringify(L));
+    try{localStorage.setItem('marks',JSON.stringify(M))}catch(x){before==null?localStorage.removeItem('logs'):localStorage.setItem('logs',before);throw x}
+    done=true;logs=L;marks=M;list();drawStars();$('bmsg').textContent=nl.length||nm.length||n?`記録${nl.length}件、写真${n}枚、気になる場所${nm.length}件を戻しました。`:'ファイルの中身は、すべてこの端末に入っています。'}
+  catch{if(!done)wipe(fresh);$('bmsg').textContent='戻せませんでした。端末の空き容量を確認して、もう一度試してください。今ある記録は変わっていません。'}
+  $('bi').disabled=false};
 async function open(){
   list();
   if(window.claude?.use){
@@ -582,7 +660,18 @@ async function open(){
   try{marks=JSON.parse(localStorage.getItem('marks'))||[]}catch{}
   try{localStorage.removeItem('prefs')}catch{}
   if(window.indexedDB)PH=localPH;bready=true;drawStars();
-  ready=true;list();$('keep').textContent='記録、写真、気になる場所はこの端末のブラウザに保存されます。ブラウザのデータを消すと一緒に消えます。'}
+  ready=true;list();$('bak').hidden=!window.indexedDB;lastB();$('keep').textContent='記録、写真、気になる場所はこの端末のブラウザに保存されます。ブラウザのデータを消すと一緒に消えるので、ときどきバックアップしてください。'}
+// 端末の設定と同じ明るさを選んだら、また端末に合わせる
+const sysD=matchMedia('(prefers-color-scheme:dark)'),isD=()=>{const t=document.documentElement.dataset.theme;return t?t=='dark':sysD.matches};
+const lamp=()=>{const d=isD();$('dark').innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${d?I.sun:I.moon}</svg>`;$('dark').setAttribute('aria-label',d?'明るい画面にする':'暗い画面にする');document.documentElement.classList.toggle('dk',d);document.querySelector('meta[name=theme-color]')?.setAttribute('content',d?'#00475c':'#005f7a')};
+$('dark').onclick=()=>{const t=isD()?'light':'dark',auto=!window.claude&&(t=='dark')==sysD.matches;if(auto)delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;try{auto?localStorage.removeItem('theme'):localStorage.setItem('theme',t)}catch{}lamp()};
+sysD.addEventListener('change',lamp);new MutationObserver(lamp).observe(document.documentElement,{attributeFilter:['data-theme']});lamp();
+// 開いたままの古い画面に気づけるように、ときどき公開中の版と比べる
+let vt=Date.now();const ver=async()=>{if(window.claude||document.hidden||Date.now()-vt<3e5)return;vt=Date.now();
+  try{const t=await(await fetch('./',{cache:'no-cache',signal:AbortSignal.timeout(2e4)})).text(),v=t.match(/app-version" content="(\w+)"/)?.[1];if(v&&v!=document.querySelector('meta[name=app-version]').content)$('newv').hidden=false}catch{}};
+document.addEventListener('visibilitychange',ver);setInterval(ver,6e5);$('nvb').onclick=()=>location.reload();
+if(!window.claude){if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  fdb(s=>{const q=s.openCursor();q.onsuccess=()=>{const c=q.result;if(c){if(Date.now()-c.value.stamp>14*864e5)c.delete();c.continue()}};return q}).catch(()=>{})}
 open();
 let first=P[0];try{const p=JSON.parse(localStorage.getItem('place'));if(p&&p.name&&isFinite(p.lat)&&isFinite(p.lon))first=P.find(x=>x.id==p.id)||p}catch{}
 const ro=new ResizeObserver(draw);ro.observe($('rows'));
