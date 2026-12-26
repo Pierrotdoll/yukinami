@@ -5,7 +5,7 @@
 <meta name="claude:search" content="海辺やスキー場を選ぶか、日本地図をタップして、その地点の天気、気温、降水、風、波、潮の満ち引き、雪を1時間ごとに2週間先まで見る予報アプリの試作版。時刻を動かすとすべてのグラフが連動する。地図は陸の高さと海の深さで色分けされ、地名を検索して移動し、お気に入りを登録できる。スキー場は、ふもとと山頂付近の積雪、新雪、気温、風を切り替えて見られる。お気に入りは専用の一覧から1回で開ける。行った海や山を日付、メモ、写真で記録し、一覧で振り返れる。青い見出しと白い面のシンプルな画面。Surf, tide, snow and weather hourly forecast.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Maru+Gothic:wght@500;700&family=Outfit:wght@300;400;500&display=swap">
 <meta name="description" content="海や雪山、地図でタップした地点の天気、風、波、潮、雪を1時間ごとに2週間先まで見られます。">
-<meta name="app-version" content="fb9cc3c91b"><meta name="theme-color" content="#0d4f8f"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="app-version" content="aaaf5d160b"><meta name="theme-color" content="#0d4f8f"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="leaflet.css">
 <script>try{const t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch{}</script>
 <style>
@@ -148,6 +148,7 @@ footer{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;padding-block:1
 .wxmap .leaflet-relief-pane{filter:grayscale(.8) brightness(.86)!important}.dk .wxmap .leaflet-relief-pane{filter:grayscale(.8) brightness(.42)!important}.wxon #map{height:clamp(270px,calc(100dvh - 450px),760px)!important}
 .lk{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.lk[hidden]{display:none}.lk a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:99px;background:var(--fill);color:var(--snow);font-size:15px;font-weight:500;text-decoration:none}.lk a:hover{background:var(--line)}.lk a::after{content:"↗";margin-left:6px;font-size:13px}#card .lk{flex:1 0 100%;margin:0}#favs .lk{margin-top:4px;gap:6px}#favs .lk a{padding:0 12px;font-size:14px}
 .leaflet-control-attribution.fold{display:none}#cred{position:absolute;z-index:500;right:0;bottom:0;width:44px;height:44px;min-height:0;padding:0;background:none;font:italic 700 13px/20px Georgia,serif;color:#33505f}#cred[hidden]{display:none}#cred::before{content:"";position:absolute;inset:auto 8px 6px auto;width:20px;height:20px;border-radius:50%;background:#fffc;z-index:-1}#cred{display:flex;align-items:flex-end;justify-content:flex-end;padding:0 15px 6px 0}.dk #cred{color:#c3d3da}.dk #cred::before{background:#0f2832cc}
+#seas{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:16px}#seas[hidden]{display:none}#seas div{background:var(--fill);border-radius:16px;padding:12px 14px}#seas b{display:block;font-weight:500;font-size:14px}#seas strong{display:block;font:400 30px/1.300 var(--num)}#seas i{font-style:normal;font-size:15px;margin-left:2px}#seas span{display:block;font-size:14px;line-height:1.5}
 </style></head><body>
 <header class="hero"><div id="scene" aria-hidden="true"></div><div class="in" id="hd"><span id="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 20 12 6l5 7 3-4 9 11z" fill="#fff"/><path d="M2 25q3.500-4 7 0t7 0 7 0 7 0" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/></svg>Yukinami</span>
 <nav aria-label="画面"><button id="vF" aria-current=page><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4 4 0 0 1 0-8 5.5 5.5 0 0 1 10.500 1.200A3.500 3.500 0 0 1 17 18z"/></svg>予報</button><button id="vM"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.500v13.500l6-2.500 6 2.500 6-2.500V4l-6 2.500zM9 4v13.500M15 6.500V20"/></svg>地図</button><button id="vS"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.500 2.600 5.400 5.900.8-4.300 4.100 1.050 5.900L12 16.900l-5.250 2.800 1.050-5.900L3.500 9.700l5.900-.8z"/></svg>お気に入り</button><button id="vL"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>記録</button></nav><button id="dark"></button></div>
@@ -155,7 +156,7 @@ footer{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;padding-block:1
 <div class="now" id="now"></div><p id="sun"></p></div></header>
 <div id="fc"><div class="in" id="dw"><div id="days" role="group" aria-label="日付"></div></div><div class="bar"><div class="in"><output id="clock" for="hour">--:--</output><button id="prev" aria-label="1時間前">‹</button><input id="hour" type="range" min="0" max="23" value="0" aria-label="時刻"><button id="next" aria-label="1時間後">›</button></div></div>
 <main class="in"><div id="msg" role="status" hidden></div><p id="later" hidden>1週間より先の天気や波は外れやすいので、傾向の目安として見てください。</p><ul id="alert" aria-label="危険の目安"></ul>
-<div id="alt" role="group" aria-label="見る高さ" hidden></div><div id="lk" role="group" class="lk" aria-label="スキー場の公式サイト" hidden></div><div id="rows"></div>
+<div id="alt" role="group" aria-label="見る高さ" hidden></div><div id="seas" role="group" aria-label="海のようす" hidden></div><div id="lk" role="group" class="lk" aria-label="スキー場の公式サイト" hidden></div><div id="rows"></div>
 <details><summary>1時間ごとの表で見る</summary><div class="scroll"><table id="tbl"></table></div></details>
 <div class="two" id="acts"><button id="went">行った記録を付ける</button><button class="star">☆ お気に入り</button></div>
 <footer><span id="src"></span><span><a href="https://open-meteo.com/">Open-Meteo.com</a></span><button type="button" class="abt">データについて</button></footer></main></div>
@@ -165,7 +166,7 @@ footer{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;padding-block:1
 <section id="bak" hidden><h2>記録のバックアップ</h2><p>記録、写真、お気に入りを1つのファイルに保存します。Googleドライブなどにも置いておくと、スマホを替えたときも戻せます。</p><p id="blast"></p><div class="two"><button id="bx">ファイルに保存</button><button id="bi">ファイルから戻す</button></div><input type="file" id="bf" hidden><p id="bmsg" role="status"></p></section></main>
 <div id="newv" role="status" hidden><span>新しい版があります。</span><button id="nvb">更新する</button></div>
 <div id="undo" role="status" hidden><span>記録を削除しました。</span><button id="unb">元に戻す</button></div>
-<dialog id="adlg" aria-labelledby="at"><div class="top"><h2 id="at">データについて</h2><button id="aclose">閉じる</button></div><h2>予報</h2><p>降水と降雪は、その時刻までの1時間の量です。矢印は風や波が進む向きです。</p><p>「注意」と「危険」は、風、波、雨、雪の強さを気象庁の用語の区切りで分けた、このアプリの目安です。注意報や警報ではありません。</p><p>航海や安全の判断には使わず、気象庁などの公式情報を確認してください。</p><p>地図に重ねる雨、雪、風は、画面を最大110ほどの点に分けて予報を取り、間をつないだ目安です。局地的な雨や風は表れないことがあります。</p><h2>積雪</h2><p>スキー場の積雪は、過去約3か月の気温と降水から計算した目安です。実際とは数十cm以上ずれることがあります。山頂の風は、その高さの上空の風です。</p><h2>潮</h2><p>潮位は平均海面からの高さで、満潮と干潮の時刻は計算による目安です。約10日より先は、過去60日の潮の動きから計算しています。</p><h2>高さと深さ</h2><p>標高と水深は目安です。タップした場所は約250m間隔、拡大した地形図は約30m間隔、海の元データは約2km間隔です。</p><h2>データの出典</h2><p>予報(地図の雨、雪、風を含む): <a href="https://open-meteo.com/">Open-Meteo.com</a>(<a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>)。積雪などは加工しています。</p><p>スキー場と海岸の名前: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>(ODbL)、<a href="https://overturemaps.org/">Overture Maps Foundation</a></p><p>境界: <a href="https://nlftp.mlit.go.jp/ksj/">国土数値情報</a>(国土交通省)を加工</p><p>地名: <a href="https://github.com/geolonia/japanese-addresses">Geolonia</a>(CC BY 4.0)</p><p>高さと深さ: SRTMとGMTED2010(USGS)、ETOPO1(NOAA)</p><p>地図の表示: <a href="https://leafletjs.com/">Leaflet</a></p></dialog>
+<dialog id="adlg" aria-labelledby="at"><div class="top"><h2 id="at">データについて</h2><button id="aclose">閉じる</button></div><h2>予報</h2><p>降水と降雪は、その時刻までの1時間の量です。矢印は風や波が進む向きです。</p><p>「注意」と「危険」は、風、波、雨、雪の強さを気象庁の用語の区切りで分けた、このアプリの目安です。注意報や警報ではありません。</p><p>航海や安全の判断には使わず、気象庁などの公式情報を確認してください。</p><p>地図に重ねる雨、雪、風は、画面を最大110ほどの点に分けて予報を取り、間をつないだ目安です。局地的な雨や風は表れないことがあります。</p><h2>積雪</h2><p>スキー場の積雪は、過去約3か月の気温と降水から計算した目安です。実際とは数十cm以上ずれることがあります。山頂の風は、その高さの上空の風です。</p><h2>海</h2><p>波、うねり、水温は、岸に近い海の計算値です(格子は約5kmから8km、波の約10日より先は約16km)。港の中、岬のかげ、浅瀬の波は実際と違うことがあります。水温と海流は約10日先までです。</p><p>海流は沖の大きな流れの目安で、岸から沖へ流される離岸流は含みません。「岸から沖へ吹く」などの風の向きは、まわりの海の広がりから計算しています。</p><h2>潮</h2><p>大潮や小潮は、月と太陽の位置から計算した目安です。潮見表によって1日ほどずれることがあります。</p><p>潮位は平均海面からの高さで、満潮と干潮の時刻は計算による目安です。約10日より先は、過去60日の潮の動きから計算しています。</p><h2>高さと深さ</h2><p>標高と水深は目安です。タップした場所は約250m間隔、拡大した地形図は約30m間隔、海の元データは約2km間隔です。</p><h2>データの出典</h2><p>予報(地図の雨、雪、風を含む): <a href="https://open-meteo.com/">Open-Meteo.com</a>(<a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>)。積雪などは加工しています。</p><p>スキー場と海岸の名前: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>(ODbL)、<a href="https://overturemaps.org/">Overture Maps Foundation</a></p><p>境界: <a href="https://nlftp.mlit.go.jp/ksj/">国土数値情報</a>(国土交通省)を加工</p><p>地名: <a href="https://github.com/geolonia/japanese-addresses">Geolonia</a>(CC BY 4.0)</p><p>高さと深さ: SRTMとGMTED2010(USGS)、ETOPO1(NOAA)</p><p>地図の表示: <a href="https://leafletjs.com/">Leaflet</a></p></dialog>
 <dialog id="bdlg" aria-labelledby="bt"><div class="top"><h2 id="bt">お気に入り</h2><button id="bclose">閉じる</button></div>
 <form id="bkf"><label>名前<input id="bname" required maxlength="60"></label><label>メモ<input id="bmemo" maxlength="300" placeholder="例: 駐車場が近い"></label><p id="berr" role="alert" style="margin:0;color:var(--hot)"></p><div class="acts"><button id="bsave">登録する</button><button type="button" id="bdel">登録を外す</button></div></form></dialog>
 <dialog id="pv" aria-label="写真"><img id="pvi" alt="記録の写真"><button id="pvc">閉じる</button></dialog>
@@ -191,6 +192,8 @@ const P=[['kugenuma','湘南 鵠沼',35.31,139.47],['ichinomiya','千葉 一宮'
 .map(([id,name,lat,lon,snow,top,base,mla,mlo])=>({id,name,lat,lon,snow,top,base,mla:mla??lat,mlo:mlo??lon})); // mla,mlo: 地図に印を置くスキー場の中心
 const FV='temperature_2m,weather_code,is_day,precipitation,precipitation_probability,snowfall,snow_depth,wind_speed_10m,wind_direction_10m,wind_gusts_10m';
 const MV='wave_height,wave_direction,wave_period,sea_level_height_msl';
+// 海の詳しい項目。GVは10日目以降も別のモデルで続けられるもの
+const GV=['wave_height','wave_direction','wave_period','swell_wave_height','swell_wave_direction','swell_wave_period','wind_wave_height'],SV=[...GV.slice(3),'sea_surface_temperature','ocean_current_velocity','ocean_current_direction'];
 let S={place:P[0],day:0,hour:12,d:null},seq=0;
 const get=async u=>{const r=await fetch(u,u.startsWith('http')?{signal:AbortSignal.timeout(25e3)}:{});if(!r.ok)throw Error(r.status);return r.json()};
 const km=(a,b,c,d)=>{const r=Math.PI/180;return 111.2*Math.hypot(a-c,(b-d)*Math.cos(a*r))};
@@ -219,10 +222,11 @@ async function online(p){
   try{m=await get(`${M}${z}&past_days=60&hourly=${MV}`)}catch{}
   const sea=!!m&&!p.snow&&km(p.lat,p.lon,m.latitude,m.longitude)<=25&&m.hourly.wave_height.some(v=>v!=null);
   if(sea){
-    try{w=await get(`${M}${z}&models=ncep_gfswave016&hourly=wave_height,wave_direction,wave_period`)}catch{} // 10日目以降の波
+    let x;[w,x]=await Promise.all([`&models=ncep_gfswave016&hourly=${GV}`,`&wind_speed_unit=ms&hourly=${SV}`].map(q=>get(M+z+q).catch(()=>null))); // wは10日目以降の波
+    const mx={...x?.hourly,...m.hourly},xi=new Map(x?x.hourly.time.map((t,i)=>[t,i]):[]);
     const ix=new Map(m.hourly.time.map((t,i)=>[t,i])),iw=new Map(w?w.hourly.time.map((t,i)=>[t,i]):[]),tide=m.hourly.sea_level_height_msl,ext=extendTide(tide);
     const wEnd=h.time.findIndex(t=>['wave_height','wave_direction','wave_period'].some(k=>m.hourly[k][ix.get(t)]==null));
-    for(const k of['wave_height','wave_direction','wave_period'])h[k]=h.time.map((t,i)=>wEnd<0||i<wEnd?m.hourly[k][ix.get(t)]:w?.hourly[k][iw.get(t)]??null);
+    for(const k of[...GV,...SV.slice(4)])h[k]=h.time.map((t,i)=>(SV.includes(k)?wEnd<0||i<wEnd||!GV.includes(k)?mx[k]?.[xi.get(t)]:w?.hourly[k]?.[iw.get(t)]:wEnd<0||i<wEnd?m.hourly[k][ix.get(t)]:w?.hourly[k][iw.get(t)])??null);
     h.sea_level_height_msl=h.time.map(t=>ext[ix.get(t)]??null);
     const e=h.time.findIndex(t=>tide[ix.get(t)]==null);if(e>=0)tideEnd=e}
   return{h,sea,seaErr:!m&&!p.snow,off:f.utc_offset_seconds,elev:f.elevation,tideEnd,stamp:new Date(),live:true}}
@@ -243,6 +247,19 @@ async function take(p){let d;try{d=await online(p)}catch(e){if(window.claude)d=a
   d.n=d.h.time.length;for(const k of MV.split(','))d.h[k]??=d.h.time.map(()=>null);
   if(d.live&&!d.seaErr&&!window.claude)fdb(s=>s.put(d,FK(p))).catch(()=>{});return d}
 const nowIx=d=>d.h.time.indexOf(new Date(Date.now()+d.off*1e3).toISOString().slice(0,13)+':00');
+// 潮名。その日の正午の、月と太陽の黄経の差で分ける
+const TN=[[31,'大潮'],[67,'中潮'],[103,'小潮'],[115,'長潮'],[127,'若潮'],[163,'中潮'],[211,'大潮'],[247,'中潮'],[283,'小潮'],[295,'長潮'],[307,'若潮'],[343,'中潮'],[360,'大潮']];
+function moon(day,off){
+  const d=(Date.parse(day+'T12:00Z')-off*1e3)/864e5-10957.5,q=Math.PI/180,g=(357.528+.9856003*d)*q,M=(134.963+13.064993*d)*q,D=(297.850+12.190749*d)*q,F=(93.272+13.229350*d)*q;
+  const l=218.316+13.176396*d+6.289*Math.sin(M)+1.274*Math.sin(2*D-M)+.658*Math.sin(2*D)+.214*Math.sin(2*M)-.186*Math.sin(g)-.114*Math.sin(2*F),e=280.46+.9856474*d+1.915*Math.sin(g)+.02*Math.sin(2*g);
+  return((l-e)%360+360)%360}
+const tideName=(day,off)=>{const a=moon(day,off);return TN.find(x=>a<x[0])[1]};
+// 海が開けている向き(度)。まわり1kmから4kmの海の広がりを平均する。沖や入り江の奥で決められないときはnull
+async function seaward(p){
+  let x=0,y=0,n=0,t=0;for(const R of[1,2,3,4])for(let a=0;a<360;a+=15){const q=a*Math.PI/180,v=await height(p.lat+R/111.2*Math.cos(q),p.lon+R/111.2*Math.sin(q)/Math.cos(p.lat*Math.PI/180));if(v==null)continue;t++;if(v<0){n++;x+=Math.sin(q);y+=Math.cos(q)}}
+  return t&&n/t<.93&&Math.hypot(x,y)/t>.12?(Math.atan2(x,y)*180/Math.PI+360)%360:null}
+// 風が岸と沖のどちらへ吹くか。wは風が来る向き
+const shore=(w,s,v)=>{if(w==null||s==null)return '';if(v<1)return 'ほとんど風なし';const c=Math.cos((w+180-s)*Math.PI/180);return c>.5?'岸から沖へ吹く':c<-.5?'沖から岸へ吹く':'岸に沿って吹く'};
 // 日の出と日の入り(その土地の時刻、時間単位)
 function sun(la,lo,day,off){
   const R=Math.PI/180,n=(Date.parse(day+'T12:00Z')-off*1e3)/864e5-10957.5,g=(357.529+.98560028*n)*R,q=280.459+.98564736*n,l=(q+1.915*Math.sin(g)+.02*Math.sin(2*g))*R,e=23.439*R;
@@ -340,6 +357,7 @@ const stale=d=>say(`通信できないため、${stampT(d)}に取得した予報
 function swap(n){const d=S.d,t=d.h.time[S.day*24+S.hour],i=n.h.time.indexOf(t),j=i<0?Math.max(0,nowIx(n)):i,hi=d.high&&d.h==d.high;
   const [day,hour]=[Math.floor(j/24),j%24];show(S.place,n,seq,true);if(hi)n.h=n.high;S.day=day;S.hour=hour;render()}
 function show(p,d,me,again,date){
+  for(const h of new Set([d.h,d.low,d.high]))if(h)for(const k of SV)h[k]??=h.time.map(()=>null); // 前の版で端末に残した予報には無い
   $('live').hidden=!d.live;$('offline').hidden=d.live;if(d.live&&!useTiles)tiles();S.d=d;$('acts').hidden=false;document.querySelector('#card .star').hidden=false;
   const i=nowIx(d);
   S.day=i<0?0:Math.floor(i/24);S.hour=i<0?12:i%24;const at0=date?d.h.time.findIndex(t=>t.startsWith(date))/24:0;if(at0>0){S.day=at0;S.hour=12}
@@ -348,6 +366,7 @@ function show(p,d,me,again,date){
   $('msg').hidden=true;
   $('msum').textContent=`${at0>0?dayName(d,S.day)+' ':''}${S.hour}時 ${W(at('weather_code'))[0]} ${num(at('temperature_2m'),1)}℃、${dir(at('wind_direction_10m'))}の風${num(at('wind_speed_10m'),1)}m/s${at('wave_height')!=null?`、波${num(at('wave_height'),1)}m`:''}${d.high?`、積雪は、ふもと${num(at('snow_depth')*100)}cm、山頂付近${num(d.high.snow_depth[S.day*24+S.hour]*100)}cm`:at('snow_depth')>0?`、積雪${num(at('snow_depth')*100)}cm`:''}`;$('toF').hidden=false;
   try{localStorage.setItem('place',JSON.stringify(p))}catch{}
+  if(d.sea&&d.coast===undefined){d.coast=null;seaward(p).then(v=>{d.coast=v;if(S.d===d)drawSea()}).catch(()=>{})}
   if(!again){$('days').scrollLeft=0;render();if(at0>0)$('days').children[S.day].scrollIntoView({inline:'nearest',block:'nearest'})}
   if(!P.some(x=>x.id==p.id))hinfo(p).then(t=>{if(me===seq&&t){$('msum').textContent=t+'、'+$('msum').textContent;if(d.elev==null||t[0]=='水')$('where').textContent=[t,$('where').textContent.replace(/、?標高 約-?\d+m/,'')].filter(Boolean).join('、')}}).catch(()=>{});
 }
@@ -380,6 +399,7 @@ const R=[
  {k:'precipitation',c:'--sea',n:'降水量',u:'mm',d:1,type:'bar',min:4,sub:()=>`${at('precipitation_probability')==null?'直前1時間の量':`降水確率 ${num(at('precipitation_probability'))}%`}`},
  {k:'wind_speed_10m',c:'--wind',n:'風',u:'m/s',d:1,type:'line',zero:1,min:8,top:'wind_direction_10m',sub:()=>`${dir(at('wind_direction_10m'))}の風${at('wind_gusts_10m')==null?'':`、最大瞬間 ${num(at('wind_gusts_10m'),1)}m/s`}`},
  {k:'wave_height',c:'--sea',n:'波の高さ',u:'m',d:1,type:'area',zero:1,min:2,top:'wave_direction',sea:1,sub:()=>`${dir(at('wave_direction'))}から、周期 ${num(at('wave_period'),0)}秒`},
+ {k:'swell_wave_height',c:'--wind',n:'うねりの高さ',u:'m',d:1,type:'area',zero:1,min:2,top:'swell_wave_direction',sea:1,sub:()=>`${dir(at('swell_wave_direction'))}から、周期 ${num(at('swell_wave_period'),0)}秒`},
  {k:'sea_level_height_msl',c:'--tide',n:'潮の満ち引き',u:'cm',x:100,d:0,type:'area',sea:1,tide:1,sub:()=>{const i=S.day*24+S.hour,v=S.d.h.sea_level_height_msl,a=v[i],b=v[i+1]??null;return a==null||b==null?'':(b>a?'これから満ちる':'これから引く')+(i>=S.d.tideEnd?'(過去の潮から計算)':'')}},
  {k:'snowfall',c:'--snow',n:'降雪量',u:'cm',d:1,type:'bar',min:3,sub:()=>`積雪 ${at('snow_depth')==null?'–':num(at('snow_depth')*100)+'cm'}`},
  {k:'snow_depth',c:'--snow',n:'積雪の深さ',u:'cm',x:100,d:0,type:'area',zero:1,min:20,ski:1,sub:()=>S.d.h==S.d.high?`山頂付近 ${S.place.top}m`:`ふもと ${S.place.base}m`}];
@@ -388,6 +408,16 @@ const fresh=(h,j)=>{let f=0,n=0;for(let k=Math.max(0,j-23);k<=j;k++)if(h.snowfal
 function drawAlt(){ // ふもとと山頂を並べ、押した方をグラフに出す
   const d=S.d,p=S.place,j=S.day*24+S.hour;$('alt').hidden=!d?.high;if(!d?.high)return;
   $('alt').innerHTML=[[0,'ふもと',p.base,d.low],[1,'山頂付近',p.top,d.high]].map(([k,n,m,h])=>`<button data-k="${k}" aria-pressed="${(d.h==d.high)==!!k}"><b>${n} ${m}m</b><strong>積雪 ${num(h.snow_depth[j]*100)}cm</strong>${j>=23?`24時間の新雪 ${num(fresh(h,j))}cm<br>`:''}${num(h.temperature_2m[j],1)}℃、風 ${num(h.wind_speed_10m[j],1)}m/s</button>`).join('')}
+function drawSea(){ // 選んだ時刻の海のようす
+  const d=S.d,box=$('seas');box.hidden=!d?.sea;if(!d?.sea)return;
+  const day=d.h.time[S.day*24].slice(0,10),td=tides(),tt=k=>td.filter(e=>e.hi==k).map(e=>hm(e.t)).join('、')||'なし',v=at('wind_speed_10m'),sw=at('swell_wave_height'),T=at('sea_surface_temperature'),c=at('ocean_current_velocity'),wv=at('wind_wave_height'),wh=at('wave_height'),
+    C=[wh!=null&&['波',num(wh,1),'m',[`${dir(at('wave_direction'))}から、周期 ${num(at('wave_period'))}秒`,wv==null?'':`風でできた波 ${num(wv,1)}m`]],
+      sw!=null&&['うねり',num(sw,1),'m',sw<.05?['ほとんどなし']:[`${dir(at('swell_wave_direction'))}から`,`周期 ${num(at('swell_wave_period'))}秒`]],
+      ['風',num(v,1),'m/s',[`${dir(at('wind_direction_10m'))}から`,shore(at('wind_direction_10m'),d.coast,v)]],
+      T!=null&&['水温',num(T,1),'℃',['海面の近く']],
+      ['潮',tideName(day,d.off),'',[`満潮 ${tt(true)}`,`干潮 ${tt(false)}`]],
+      c!=null&&['沖の海流',num(c,1),'m/s',[c<.05?'ほとんど流れなし':`${dir(at('ocean_current_direction'))}へ流れる`]]].filter(Boolean);
+  box.innerHTML=C.map(([n,a,u,t])=>`<div><b>${n}</b><strong>${a}<i>${u}</i></strong>${t.filter(Boolean).map(x=>`<span>${x}</span>`).join('')}</div>`).join('')}
 $('alt').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.d.h=+b.dataset.k?S.d.high:S.d.low;render();$('alt').children[b.dataset.k].focus()};
 function render(){
   const {h}=S.d;
@@ -395,9 +425,9 @@ function render(){
   const su=sun(S.place.lat,S.place.lon,h.time[S.day*24].slice(0,10),S.d.off);$('sun').textContent=su?`日の出 ${hm(su[0])}、日の入り ${hm(su[1])}`:'';
   $('alert').innerHTML=alerts(S.d,S.day).map(a=>`<li class="l${a.lv}"><b>${a.lv>1?'▲ 危険':'△ 注意'}</b><span>${a.t}</span></li>`).join('');
   $('later').hidden=S.day<7;
-  rows=R.filter(r=>(S.d.sea||!r.sea)&&(S.d.high||!r.ski));if(S.place.snow||!S.d.sea){const s=rows.filter(r=>r.k.startsWith('snow'));rows=[rows[0],...s,...rows.slice(1).filter(r=>!s.includes(r))]}
+  rows=R.filter(r=>(S.d.sea||!r.sea)&&(S.d.high||!r.ski)&&(r.k!='swell_wave_height'||h[r.k].some(v=>v!=null))&&(r.k!='snowfall'||!S.d.sea||h.snowfall.some(v=>v>0)||h.snow_depth.some(v=>v>0)));if(S.d.sea)rows=[rows[0],...rows.filter(r=>r.sea),...rows.slice(1).filter(r=>!r.sea)];if(S.place.snow||!S.d.sea){const s=rows.filter(r=>r.k.startsWith('snow'));rows=[rows[0],...s,...rows.slice(1).filter(r=>!s.includes(r))]}
   $('rows').innerHTML=rows.map((r,i)=>`<section class="row"><div><h2>${r.n}</h2><b id="v${i}"></b><p id="s${i}"></p></div><svg id="c${i}" role="img" aria-label="${r.n}の24時間の推移。数値は下の表にあります。"></svg></section>`).join('')+(S.d.sea?'':`<p>${S.d.seaErr?'波と潮のデータを取得できませんでした。':'海から離れた場所のため、波と潮は表示していません。'}</p>`);
-  const cols=[['気温℃','temperature_2m',1],['降水mm','precipitation',1],['確率%','precipitation_probability',0],['風m/s','wind_speed_10m',1],['風向','wind_direction_10m'],...(S.d.sea?[['波m','wave_height',1],['波向','wave_direction'],['周期秒','wave_period',0],['潮位cm','sea_level_height_msl',0,100]]:[]),['降雪cm','snowfall',1],['積雪cm','snow_depth',0,100]];
+  const cols=[['気温℃','temperature_2m',1],['降水mm','precipitation',1],['確率%','precipitation_probability',0],['風m/s','wind_speed_10m',1],['風向','wind_direction_10m'],...(S.d.sea?[['波m','wave_height',1],['波向','wave_direction'],['周期秒','wave_period',0],['うねりm','swell_wave_height',1],['うねり周期秒','swell_wave_period',0],['水温℃','sea_surface_temperature',1],['潮位cm','sea_level_height_msl',0,100]]:[]),['降雪cm','snowfall',1],['積雪cm','snow_depth',0,100]];
   $('tbl').innerHTML=`<thead><tr><th>時刻</th><th>天気</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${Array.from({length:24},(_,i)=>{const j=S.day*24+i;return `<tr><th>${i}時</th><td>${W(h.weather_code[j])[0]}</td>${cols.map(([,k,d,x=1])=>`<td>${d==null?dir(h[k][j]):h[k][j]==null?'–':num(h[k][j]*x,d)}</td>`).join('')}</tr>`}).join('')}</tbody>`;
   draw();
 }
@@ -447,7 +477,7 @@ function draw(){
   });cursor();
 }
 function cursor(){
-  if(!S.d)return;const c=at('weather_code');drawAlt();scene();
+  if(!S.d)return;const c=at('weather_code');drawAlt();drawSea();scene();
   $('hour').value=S.hour;$('clock').textContent=S.hour+':00';$('hour').setAttribute('aria-valuetext',S.hour+'時');
   $('now').innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${icon(c,at('is_day'))}</svg><b>${num(at('temperature_2m'),1)}<i>℃</i></b><span>${W(c)[0]}<br>${dir(at('wind_direction_10m'))}の風 ${num(at('wind_speed_10m'),1)}m/s</span>`;
   if($('fc').hidden)return;
@@ -780,7 +810,7 @@ async function favs(){
   await Promise.all(L.map(async(b,i)=>{let d=null;try{d=await cached(place(b))}catch{}
     if(me!=cseq)return;const e=$('favs').children[i];if(!e)return;const t=e.querySelector('small'),j=d?nowIx(d):-1;
     if(j<0){t.textContent='予報を取得できません';return}
-    if(d.sea&&!e.querySelector('.go .bg'))e.querySelector('.go b').insertAdjacentHTML('afterbegin',BG.sea);const h=d.low||d.h;t.textContent=[`今 ${W(h.weather_code[j])[0]} ${num(h.temperature_2m[j],1)}℃`,b.memo].filter(Boolean).join('、');
+    if(d.sea&&!e.querySelector('.go .bg'))e.querySelector('.go b').insertAdjacentHTML('afterbegin',BG.sea);const h=d.low||d.h;t.textContent=[`今 ${W(h.weather_code[j])[0]} ${num(h.temperature_2m[j],1)}℃`,d.sea&&h.sea_surface_temperature?.[j]!=null?`水温 ${num(h.sea_surface_temperature[j],1)}℃`:'',d.sea?tideName(h.time[j].slice(0,10),d.off):'',b.memo].filter(Boolean).join('、');
     e.querySelectorAll('.d3 button').forEach((q,n)=>q.lastChild.innerHTML=brief(d,D[n].key))}))}
 $('favs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const m=marks.find(x=>x.id==(b.dataset.id||b.dataset.ed));if(b.dataset.ed)return editB(m,place(m));load(place(m),b.dataset.day);view('fc')};
 $('fmap').onclick=()=>view('map');$('fpick').onclick=()=>{view('fc');dlg.showModal()};
