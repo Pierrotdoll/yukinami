@@ -5,7 +5,7 @@ const C={tc:1.5,ddf:4,tau:22,rmax:390,gm:.2,k:1.05};
 const LV=[925,850,800,700]; // 山頂の高さの風を読む気圧面
 const VARS=['temperature_2m','precipitation','weather_code','is_day','precipitation_probability','wind_speed_10m','wind_direction_10m','wind_gusts_10m'],UP=[...LV.flatMap(l=>[`wind_speed_${l}hPa`,`wind_direction_${l}hPa`,`geopotential_height_${l}hPa`])];
 // 標高topの地点。highがtrueなら上空の風も取る
-const url=(p,top,high)=>`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}${top==null?'':`&elevation=${top}`}&past_days=92&forecast_days=14&timezone=auto&wind_speed_unit=ms&hourly=snow_depth,${VARS}${high?','+UP:''}`;
+const url=(p,top,high,past=92)=>`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}${top==null?'':`&elevation=${top}`}&past_days=${past}&forecast_days=14&timezone=auto&wind_speed_unit=ms&hourly=snow_depth,${VARS}${high?','+UP:''}`;
 function pack(r,top,high){
   const h=r.hourly,n=h.time.length,T=h.temperature_2m,P=h.precipitation;
   let H=(h.snow_depth.find(v=>v!=null)||0)*100,S=H*2.5; // 水量mmと深さcm。最初の積雪は密度250で始める
